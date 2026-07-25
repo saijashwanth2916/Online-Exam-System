@@ -1,5 +1,6 @@
-const API_BASE = window.location.origin + "/api";
-
+// Determine backend URL based on where the frontend is running
+const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+const API_BASE = isLocal ? "http://localhost:8081/api" : "https://YOUR_RENDER_BACKEND_URL.onrender.com/api";
 // Removed Demo Mode functionality
 
 const api = {
