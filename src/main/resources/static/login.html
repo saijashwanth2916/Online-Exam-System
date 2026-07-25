@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Exam System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="glass-card container">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <div class="logo">OnlineExam</div>
+            </div>
+            <div id="loginHeader">
+                <h1>👨‍🎓 Student Login</h1>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">Sign in to continue your examination journey.</p>
+            </div>
+            
+            <form id="loginForm" autocomplete="off">
+                <!-- Dummy inputs to trap browser autofill -->
+                <div style="opacity: 0; position: absolute; z-index: -1;">
+                    <input type="email" name="dummy_email" tabindex="-1">
+                    <input type="password" name="dummy_password" tabindex="-1">
+                </div>
+
+                <div class="input-group">
+                    <label id="emailLabel">Student Email</label>
+                    <input type="text" class="secure-auth-field auth-e" placeholder="john@university.edu" autocomplete="new-password" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Password</label>
+                    <input type="password" class="secure-auth-field auth-p" placeholder="••••••••" autocomplete="new-password" required>
+                </div>
+                <div id="error" style="color: var(--error); font-size: 0.875rem; margin-bottom: 1rem; display: none;"></div>
+                <button type="submit" id="submitBtn">Login</button>
+            </form>
+            
+            <p id="registerLink" style="margin-top: 1.5rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">
+                Don't have an account? <a href="register.html" style="color: var(--primary); text-decoration: none;">Register</a>
+            </p>
+
+            <p style="margin-top: 1rem; text-align: center; color: var(--text-muted); font-size: 0.875rem;">
+                <a href="#" id="toggleMode" style="color: var(--primary); text-decoration: none; font-weight: bold;">Login as Administrator</a>
+            </p>
+            
+
+        </div>
+    </div>
+
+
+    <script src="js/api.js"></script>
+    <script>
+        // ULTIMATE AUTOFILL DEFEAT: Constantly wipe fields for the first 1.5 seconds unless user types
+        const eField = document.querySelector('.auth-e');
+        const pField = document.querySelector('.auth-p');
+        
+        let wipeInterval = setInterval(() => {
+            if (document.activeElement !== eField && document.activeElement !== pField) {
+                eField.value = '';
+                pField.value = '';
+            }
+        }, 50);
+
+        setTimeout(() => clearInterval(wipeInterval), 1500);
+
+        let is_admin_mode = false;
+
+        const toggleBtn = document.getElementById('toggleMode');
+        const h1 = document.querySelector('#loginHeader h1');
+        const desc = document.querySelector('#loginHeader p');
+        const emailLabel = document.getElementById('emailLabel');
+        const regLink = document.getElementById('registerLink');
+
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            is_admin_mode = !is_admin_mode;
+            
+            if (is_admin_mode) {
+                h1.innerText = '👨‍💻 Admin Portal';
+                desc.innerText = 'Manage examinations, students, and results.';
+                emailLabel.innerText = 'Administrator Email';
+                toggleBtn.innerText = 'Switch to Student Login';
+                regLink.style.visibility = 'hidden';
+            } else {
+                h1.innerText = '👨‍🎓 Student Login';
+                desc.innerText = 'Sign in to continue your examination journey.';
+                emailLabel.innerText = 'Student Email';
+                toggleBtn.innerText = 'Login as Administrator';
+                regLink.style.visibility = 'visible';
+            }
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const errorDiv = document.getElementById('error');
+            
+            btn.disabled = true;
+            btn.innerText = 'Authenticating...';
+            errorDiv.style.display = 'none';
+
+            const payload = {
+                email: document.querySelector('.auth-e').value,
+                password: document.querySelector('.auth-p').value
+            };
+
+            // IMMEDIATELY wipe the fields so they aren't cached in browser history
+            document.querySelector('.auth-e').value = '';
+            document.querySelector('.auth-p').value = '';
+
+            try {
+                const endpoint = is_admin_mode ? '/auth/admin-login' : '/auth/login';
+                const data = await api.fetch(endpoint, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                
+                // Escape Demo Mode on successful real login
+                localStorage.removeItem('demo');
+                
+                if (is_admin_mode) {
+
+                    localStorage.setItem('admin', 'true');
+                    localStorage.setItem('adminData', JSON.stringify(data));
+                    window.location.href = 'admin.html';
+                } else {
+                    localStorage.setItem('studentId', data.id);
+                    localStorage.setItem('student', JSON.stringify(data));
+                    window.location.href = 'dashboard.html';
+                }
+            } catch (err) {
+                errorDiv.innerText = err.message || "Invalid credentials";
+                errorDiv.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Login';
+            }
+        });
+
+
+    </script>
+</body>
+</html>
+
+

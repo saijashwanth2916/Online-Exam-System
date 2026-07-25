@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination in Progress | Online Exam System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Dark Mode Extensions */
+        body.dark-mode { --bg: #0f172a; --text: #f1f5f9; --text-muted: #94a3b8; --glass-bg: rgba(30, 41, 59, 0.7); }
+        body.dark-mode .glass-card { background: var(--glass-bg); border-color: rgba(255, 255, 255, 0.1); color: var(--text); }
+        body.dark-mode .option-label { background: rgba(255, 255, 255, 0.02); color: var(--text); }
+        
+        .exam-layout { display: grid; grid-template-columns: 300px 1fr; gap: 2rem; }
+        .timer-box { font-size: 2rem; font-weight: 800; text-align: center; margin-bottom: 1rem; color: var(--primary); transition: color 0.3s; }
+        .timer-pulse { animation: pulseRed 1s infinite; color: var(--error) !important; }
+        @keyframes pulseRed { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        
+        .question-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin-top: 1rem; }
+        .q-btn { padding: 0.5rem; border: 1px solid var(--glass-border); border-radius: 8px; font-size: 0.75rem; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .q-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+        .q-btn.answered { background: var(--success); border-color: var(--success); color: white; opacity: 0.8; }
+        .q-btn.review { background: #f59e0b; border-color: #f59e0b; color: white; }
+        
+        .option-label { display: block; padding: 1rem; margin-bottom: 0.75rem; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--glass-border); border-radius: 12px; cursor: pointer; transition: all 0.2s; }
+        .option-label:hover { background: rgba(255, 255, 255, 0.08); }
+        .option-label input { display: none; }
+        .option-label input:checked + span { color: var(--primary); font-weight: 700; }
+        .option-label.selected { border-color: var(--primary); background: rgba(99, 102, 241, 0.1); }
+        .warning-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; text-align: center; }
+        
+        #webcam { width: 150px; height: 112px; position: fixed; bottom: 20px; right: 20px; border-radius: 8px; border: 2px solid var(--glass-border); z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.3); background: #000; object-fit: cover; }
+    </style>
+</head>
+<body class="dark-mode"> <!-- Defaulting to Dark Mode for Exams -->
+    
+    <!-- Proctored Start Overlay -->
+    <div id="startOverlay" class="warning-overlay" style="display: flex;">
+        <div class="glass-card" style="padding: 3rem; max-width: 500px;">
+            <h2>Proctored Exam</h2>
+            <p style="margin-bottom: 1rem; color: var(--text-muted);">This exam is strictly proctored. Clicking start will enable your webcam and lock the browser into Fullscreen mode.</p>
+            <p style="margin-bottom: 2rem; font-size: 0.875rem; color: #f59e0b;">⚠️ Exiting fullscreen or minimizing the window will be logged as a violation.</p>
+            <button onclick="startProctoredSession()">Agree & Start Exam</button>
+        </div>
+    </div>
+
+    <!-- Warnings Overlay -->
+    <div id="statusOverlay" class="warning-overlay">
+        <div class="glass-card" style="padding: 3rem; max-width: 500px;">
+            <h2 id="overlayTitle">Warning</h2>
+            <p id="overlayMsg" style="margin-bottom: 2rem;"></p>
+            <button onclick="hideOverlay()">Continue Exam</button>
+        </div>
+    </div>
+
+    <!-- Offline Sync Banner -->
+    <div id="offlineBanner" style="display: none; background: #f59e0b; color: white; text-align: center; padding: 0.5rem; position: sticky; top: 0; z-index: 999; font-weight: bold;">
+        You are currently offline. Answers are being saved locally.
+    </div>
+
+    <nav class="navbar">
+        <div class="logo">OnlineExam</div>
+        <div id="examTitle" style="font-weight: 600;">Active Session</div>
+        <div>
+            <button id="themeToggle" onclick="toggleTheme()" class="btn-secondary" style="width: auto; padding: 0.5rem 1rem; margin-right: 1rem;">☀️ Toggle Light Mode</button>
+            <button id="mainSubmitBtn" onclick="manualSubmit()" class="btn-secondary" style="width: auto; padding: 0.5rem 1.5rem;">Submit Exam</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="exam-layout">
+            <aside>
+                <div class="glass-card" style="padding: 1.5rem; position: sticky; top: 2rem;">
+                    <div class="timer-box" id="timer">00:00</div>
+                    <p style="text-align: center; color: var(--text-muted); font-size: 0.75rem; margin-bottom: 1.5rem;">Remaining Time</p>
+                    <div style="border-top: 1px solid var(--glass-border); padding-top: 1rem;">
+                        <h3>Questions Map</h3>
+                        <div style="display: flex; gap: 0.5rem; font-size: 0.75rem; margin-top: 0.5rem; justify-content: center; flex-wrap: wrap;">
+                            <span style="color: var(--success);">■ Answered</span>
+                            <span style="color: #f59e0b;">■ Review</span>
+                            <span style="color: var(--text-muted);">■ Unseen</span>
+                        </div>
+                        <div id="questionNav" class="question-nav"></div>
+                    </div>
+                </div>
+            </aside>
+            <section>
+                <div id="questionCard" class="glass-card" style="padding: 3rem; min-height: 400px;">
+                    <div style="text-align: center; color: var(--text-muted);"><p>Awaiting start...</p></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Proctoring Webcam -->
+    <video id="webcam" autoplay playsinline muted></video>
+
+    <script src="js/api.js"></script>
+    <script>
+        const student = api.checkAuth();
+        const sessionId = localStorage.getItem('sessionId');
+        let questions = [];
+        let currentIndex = 0;
+        let answers = {};
+        let reviewMarks = new Set();
+        let timerInterval;
+        let examLoadedAt = Date.now();
+        let lastSwitchTime = 0;
+        let submitted = false;
+        let initialRemainingSeconds = 0;
+        let stream = null;
+        let cheatDetected = false;
+
+        if (!sessionId) { window.location.href = 'dashboard.html'; }
+
+        // ----- Core Logic -----
+        async function startProctoredSession() {
+            document.getElementById('startOverlay').style.display = 'none';
+            try {
+                // Request Fullscreen
+                if (document.documentElement.requestFullscreen) {
+                    await document.documentElement.requestFullscreen().catch(e => console.warn(e));
+                }
+                
+                // Request Webcam
+                stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                document.getElementById('webcam').srcObject = stream;
+            } catch (err) {
+                alert("Camera access is required for proctoring.");
+            }
+
+            init();
+        }
+
+        async function init() {
+            try {
+                // Restore offline answers if any exist for this session
+                const cachedAnswers = localStorage.getItem(`exam_${sessionId}_answers`);
+                if (cachedAnswers) {
+                    answers = JSON.parse(cachedAnswers);
+                    const cachedReview = localStorage.getItem(`exam_${sessionId}_review`);
+                    if (cachedReview) reviewMarks = new Set(JSON.parse(cachedReview));
+                }
+
+                // 1. Verify session status
+                const status = await api.fetch(`/sessions/${sessionId}/status`);
+                if (status.submitted) {
+                    alert("This session is already submitted or finished.");
+                    cleanupAndRedirect('result.html');
+                    return;
+                }
+                initialRemainingSeconds = status.remainingSeconds;
+
+                // 2. Setup Back Button Guard
+                window.history.pushState(null, "", window.location.href);
+                window.onpopstate = function() {
+                    window.history.pushState(null, "", window.location.href);
+                    showOverlay("Navigation Blocked", "You cannot use browser navigation during the exam.");
+                };
+                window.onbeforeunload = function() {
+                    if (!submitted) return "Exam in progress. Leaving will not stop the timer.";
+                };
+
+                // 3. Setup Anti-Cheating Event Listeners
+                document.addEventListener("visibilitychange", handleVisibilityChange);
+                document.addEventListener("fullscreenchange", handleFullscreenChange);
+                document.addEventListener("contextmenu", e => e.preventDefault()); // Block right click
+                document.addEventListener("keydown", e => {
+                    // Block F12, Ctrl+Shift+I, Copy, Paste
+                    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I') || (e.ctrlKey && (e.key === 'c' || e.key === 'v'))) {
+                        e.preventDefault();
+                    }
+                });
+
+                // 4. Setup Offline Sync Listeners
+                window.addEventListener('offline', () => document.getElementById('offlineBanner').style.display = 'block');
+                window.addEventListener('online', syncOfflineData);
+                if (!navigator.onLine) document.getElementById('offlineBanner').style.display = 'block';
+
+                // 5. Load Data
+                const examId = status.examId;
+                questions = await api.fetch(`/exams/${examId}/questions`);
+                
+                renderNav();
+                showQuestion(0);
+                startTimer(initialRemainingSeconds);
+            } catch (err) {
+                console.error(err);
+                if (err.message && err.message.includes("404")) cleanupAndRedirect('dashboard.html');
+                else alert("Connectivity issue. Continuing in offline mode if cached.");
+            }
+        }
+
+        function cleanupAndRedirect(page) {
+            localStorage.removeItem('sessionId');
+            localStorage.removeItem('examStartTime');
+            localStorage.removeItem('switches');
+            if(stream) stream.getTracks().forEach(track => track.stop());
+            window.location.href = page;
+        }
+
+        // ----- Anti-Cheat Methods -----
+        function handleFullscreenChange() {
+            if (!document.fullscreenElement && !submitted) {
+                showOverlay("Fullscreen Exit Detected", "You must remain in fullscreen mode during the exam.");
+            }
+        }
+
+        function handleVisibilityChange() {
+            if (document.hidden && !submitted) {
+                const now = Date.now();
+                if (now - examLoadedAt < 3000) return;
+                if (now - lastSwitchTime < 1000) return;
+                
+                lastSwitchTime = now;
+                let switchCount = parseInt(localStorage.getItem('switches') || '0') + 1;
+                localStorage.setItem('switches', switchCount);
+
+                if (switchCount >= 4) {
+                    alert("Security alert: Tab switches limit exceeded. Exam Auto-Submitting.");
+                    cheatDetected = true;
+                    submit(true);
+                } else {
+                    showOverlay("Integrity Alert", `Warning ${switchCount}/3. Switching tabs/windows is prohibited.`);
+                }
+            }
+        }
+
+        // ----- Timer & Sync -----
+        function startTimer(initialSeconds) {
+            let remaining = initialSeconds;
+            const timerDiv = document.getElementById('timer');
+
+            timerInterval = setInterval(() => {
+                if (submitted) { clearInterval(timerInterval); return; }
+                
+                if (remaining <= 0) {
+                    clearInterval(timerInterval);
+                    submit(true);
+                    return;
+                }
+                
+                const mins = Math.floor(remaining / 60);
+                const secs = remaining % 60;
+                timerDiv.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                
+                // Pulse effect under 5 minutes (300 seconds)
+                if (remaining < 300) {
+                    timerDiv.classList.add('timer-pulse');
+                } else {
+                    timerDiv.classList.remove('timer-pulse');
+                }
+                
+                remaining--;
+            }, 1000);
+        }
+
+        async function saveAnswer(qId, option) {
+            if (submitted) return;
+            answers[qId] = option;
+            
+            // Offline caching immediately
+            localStorage.setItem(`exam_${sessionId}_answers`, JSON.stringify(answers));
+            updateNav();
+
+            if (!navigator.onLine) return; // Wait for sync later
+
+            try {
+                await api.fetch(`/sessions/${sessionId}/answer`, {
+                    method: 'POST',
+                    body: JSON.stringify({ questionId: qId, option: option })
+                }, 1);
+            } catch (err) {
+                console.error("Answer sync failed, stored locally", err);
+            }
+        }
+
+        async function syncOfflineData() {
+            document.getElementById('offlineBanner').style.display = 'none';
+            const cachedAnswers = JSON.parse(localStorage.getItem(`exam_${sessionId}_answers`) || '{}');
+            for (const [qId, option] of Object.entries(cachedAnswers)) {
+                try {
+                    await api.fetch(`/sessions/${sessionId}/answer`, {
+                        method: 'POST',
+                        body: JSON.stringify({ questionId: parseInt(qId), option: option })
+                    }, 0);
+                } catch(e) {}
+            }
+            showOverlay("Sync Complete", "Your offline answers have been securely uploaded.");
+            setTimeout(hideOverlay, 2000);
+        }
+
+        async function submit(isAuto = false) {
+            if (submitted) return;
+            submitted = true;
+            lockUI();
+            clearInterval(timerInterval);
+            
+            // Final Sync
+            if (navigator.onLine) await syncOfflineData();
+
+            try {
+                await api.fetch(`/sessions/${sessionId}/submit`, { 
+                    method: 'POST',
+                    body: JSON.stringify({ cheatFlag: cheatDetected })
+                });
+                cleanupAndRedirect('result.html');
+            } catch (err) {
+                alert("Auto-saving complete. Moving to result terminal.");
+                cleanupAndRedirect('result.html');
+            }
+        }
+
+        // ----- UI Methods -----
+        function toggleTheme() {
+            const body = document.body;
+            body.classList.toggle('dark-mode');
+            const btn = document.getElementById('themeToggle');
+            btn.innerText = body.classList.contains('dark-mode') ? '☀️ Toggle Light Mode' : '🌙 Toggle Dark Mode';
+        }
+
+        function toggleReview(index) {
+            if (reviewMarks.has(index)) reviewMarks.delete(index);
+            else reviewMarks.add(index);
+            
+            localStorage.setItem(`exam_${sessionId}_review`, JSON.stringify([...reviewMarks]));
+            updateNav();
+            showQuestion(index); // Refresh buttons
+        }
+
+        function lockUI() {
+            document.querySelectorAll("button, input, select, label").forEach(el => {
+                el.disabled = true;
+                el.style.pointerEvents = 'none';
+                el.style.opacity = '0.7';
+            });
+        }
+
+        function showOverlay(title, msg) {
+            document.getElementById('overlayTitle').innerText = title;
+            document.getElementById('overlayMsg').innerText = msg;
+            document.getElementById('statusOverlay').style.display = 'flex';
+        }
+        function hideOverlay() { document.getElementById('statusOverlay').style.display = 'none'; }
+
+        function renderNav() {
+            const nav = document.getElementById('questionNav');
+            nav.innerHTML = questions.map((_, i) => `<div id="nav-q-${i}" class="q-btn" onclick="showQuestion(${i})">${i + 1}</div>`).join('');
+            updateNav();
+        }
+
+        function updateNav() {
+            questions.forEach((_, i) => {
+                const btn = document.getElementById(`nav-q-${i}`);
+                if (btn) {
+                    btn.className = 'q-btn'; // reset
+                    if (i === currentIndex) btn.classList.add('active');
+                    else if (reviewMarks.has(i)) btn.classList.add('review');
+                    else if (answers[questions[i].id]) btn.classList.add('answered');
+                }
+            });
+        }
+
+        function showQuestion(index) {
+            if (index < 0 || index >= questions.length) return;
+            currentIndex = index;
+            const q = questions[index];
+            const card = document.getElementById('questionCard');
+            const isReviewed = reviewMarks.has(index);
+
+            card.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <span class="badge badge-blue">Question ${index + 1} of ${questions.length}</span>
+                    <button class="btn-secondary" style="width:auto; padding: 0.3rem 0.8rem; background: ${isReviewed ? 'transparent' : '#f59e0b'}; border-color: #f59e0b; color: ${isReviewed ? '#f59e0b' : 'white'};" onclick="toggleReview(${index})">
+                        ${isReviewed ? '★ Unmark Review' : '☆ Mark for Review'}
+                    </button>
+                </div>
+                <h2 style="line-height: 1.4; margin-bottom: 2.5rem;">${q.questionText}</h2>
+                <div>${['A', 'B', 'C', 'D'].map(opt => `
+                    <label class="option-label ${answers[q.id] === opt ? 'selected' : ''}">
+                        <input type="radio" name="q${q.id}" value="${opt}" ${answers[q.id] === opt ? 'checked' : ''} onchange="saveAnswer(${q.id},'${opt}')">
+                        <span><strong>${opt}.</strong> ${q['option'+opt]}</span>
+                    </label>`).join('')}
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-top: 3rem;">
+                    <button class="btn-secondary" style="width:auto;" onclick="showQuestion(${index-1})" ${index===0||submitted?'disabled':''}>Previous</button>
+                    <button style="width:auto;" onclick="${index===questions.length-1?'manualSubmit()':`showQuestion(${index+1})`}" ${submitted?'disabled':''}>${index===questions.length-1?'Submit':'Next'}</button>
+                </div>`;
+            updateNav();
+        }
+
+        async function manualSubmit() { 
+            if(confirm("Are you sure you want to finish the exam?")) submit(); 
+        }
+    </script>
+</body>
+</html>

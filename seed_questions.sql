@@ -1,0 +1,60 @@
+INSERT IGNORE INTO questions (exam_id, question_text, option_a, option_b, option_c, option_d, correct_answer, subject, unit, difficulty) VALUES
+-- Unit 1: OOP & Basics
+(1, 'Which is not a primitive data type in Java?', 'int', 'boolean', 'String', 'float', 'C', 'Java Programming', 1, 'Easy'),
+(1, 'Which access modifier provides the least visibility?', 'public', 'protected', 'default', 'private', 'D', 'Java Programming', 1, 'Easy'),
+(1, 'Keyword used for inheritance in Java?', 'implements', 'extends', 'inherits', 'extends', 'B', 'Java Programming', 1, 'Easy'),
+(1, 'A class that cannot be instantiated is called?', 'Concrete', 'Abstract', 'Static', 'Final', 'B', 'Java Programming', 1, 'Medium'),
+(1, 'What is the size of a double in Java?', '4 bytes', '8 bytes', '16 bytes', '2 bytes', 'B', 'Java Programming', 1, 'Easy'),
+(1, 'Which method is the entry point for a Java application?', 'start()', 'init()', 'main()', 'run()', 'C', 'Java Programming', 1, 'Easy'),
+(1, 'Keyword used to define a constant in Java?', 'static', 'const', 'final', 'fixed', 'C', 'Java Programming', 1, 'Easy'),
+(1, 'Polymorphism achieved at runtime is called?', 'Overloading', 'Overriding', 'Inheritance', 'Abstraction', 'B', 'Java Programming', 1, 'Medium'),
+(1, 'Operator used to create a new object?', 'create', 'new', 'alloc', 'instance', 'B', 'Java Programming', 1, 'Easy'),
+(1, 'Encapsulation is achieved by using?', 'public fields', 'private fields + getters', 'inheritance', 'interfaces', 'B', 'Java Programming', 1, 'Medium'),
+
+-- Unit 2: Exception & I/O
+(1, 'Which block is ALWAYS executed regardless of exceptions?', 'catch', 'try', 'finally', 'throw', 'C', 'Java Programming', 2, 'Easy'),
+(1, 'Which is used to manually throw an exception?', 'throws', 'throw', 'catch', 'finally', 'B', 'Java Programming', 2, 'Easy'),
+(1, 'A checked exception must be?', 'Caught or Declared', 'Ignored', 'Handled by JVM only', 'Finalized', 'A', 'Java Programming', 2, 'Medium'),
+(1, 'Base class for all error and exception classes?', 'Exception', 'Error', 'Throwable', 'Object', 'C', 'Java Programming', 2, 'Medium'),
+(1, 'Class used to read from a file byte-by-byte?', 'FileReader', 'FileInputStream', 'BufferedReader', 'DataInputStream', 'B', 'Java Programming', 2, 'Easy'),
+(1, 'Class that provides buffering for reading lines?', 'Scanner', 'BufferedReader', 'FileInputStream', 'System.in', 'B', 'Java Programming', 2, 'Easy'),
+(1, 'Keyword used to exclude a field from serialization?', 'static', 'transient', 'volatile', 'private', 'B', 'Java Programming', 2, 'Hard'),
+(1, 'Process of converting an object into a byte stream?', 'Deserialization', 'Serialization', 'Compression', 'Encoding', 'B', 'Java Programming', 2, 'Medium'),
+(1, 'Feature introduced in Java 7 for automatic resource closing?', 'Try-with-resources', 'Try-finally', 'Catch-all', 'AutoClose', 'A', 'Java Programming', 2, 'Medium'),
+(1, 'Which exception occurs when dividing by zero?', 'NullPointerException', 'ArithmeticException', 'RuntimeException', 'IOException', 'B', 'Java Programming', 2, 'Easy'),
+
+-- Unit 3: Collections & Packages
+(1, 'Root interface of the collection hierarchy?', 'List', 'Set', 'Collection', 'Map', 'C', 'Java Programming', 3, 'Medium'),
+(1, 'Collection that allows duplicate elements?', 'Set', 'Map', 'List', 'Queue', 'C', 'Java Programming', 3, 'Easy'),
+(1, 'Collection that contains unique elements?', 'List', 'Set', 'Vector', 'ArrayList', 'B', 'Java Programming', 3, 'Easy'),
+(1, 'Interface for Key-Value pairs handling?', 'List', 'Set', 'Map', 'Iterator', 'C', 'Java Programming', 3, 'Easy'),
+(1, 'Synchronized version of ArrayList?', 'Vector', 'LinkedList', 'HashSet', 'LinkedHashMap', 'A', 'Java Programming', 3, 'Medium'),
+(1, 'Package containing the Collections framework?', 'java.lang', 'java.util', 'java.io', 'java.net', 'B', 'Java Programming', 3, 'Easy'),
+(1, 'Retaining only elements present in both sets?', 'Intersection', 'Union', 'retainAll()', 'clone()', 'C', 'Java Programming', 3, 'Medium'),
+(1, 'Default initial capacity of an ArrayList?', '5', '10', '16', '20', 'B', 'Java Programming', 3, 'Hard'),
+(1, 'Which Map implementation allows null keys?', 'TreeMap', 'HashMap', 'Hashtable', 'LinkedHashMap', 'B', 'Java Programming', 3, 'Hard'),
+(1, 'Method to convert an Array to a List?', 'toList()', 'Arrays.asList()', 'Collections.toList()', 'cast()', 'B', 'Java Programming', 3, 'Easy'),
+
+-- Unit 4: Threads & JDBC
+(1, 'Interface used to implement a thread?', 'Thread', 'Process', 'Runnable', 'Execute', 'C', 'Java Programming', 4, 'Easy'),
+(1, 'Method used to start a thread execution?', 'init()', 'run()', 'start()', 'execute()', 'C', 'Java Programming', 4, 'Easy'),
+(1, 'Keyword used for thread-safe access?', 'synchronized', 'lock', 'volatile', 'static', 'A', 'Java Programming', 4, 'Medium'),
+(1, 'Method to pause a thread for specific time?', 'wait()', 'yield()', 'sleep()', 'stop()', 'C', 'Java Programming', 4, 'Easy'),
+(1, 'Thread priority range in Java?', '0 to 10', '1 to 10', '1 to 5', 'Low to High', 'B', 'Java Programming', 4, 'Medium'),
+(1, 'JDBC stands for?', 'Java DB Connectivity', 'Java Database Connector', 'Java Database Connectivity', 'Java Data Control', 'C', 'Java Programming', 4, 'Easy'),
+(1, 'Interface for executing parameterized SQL?', 'Statement', 'PreparedStatement', 'CallableStatement', 'Query', 'B', 'Java Programming', 4, 'Medium'),
+(1, 'Interface used to traverse DB records?', 'Scanner', 'ResultSet', 'RowSet', 'Iterator', 'B', 'Java Programming', 4, 'Easy'),
+(1, 'Method to register a JDBC driver?', 'DriverManager.register()', 'Class.forName()', 'Driver.load()', 'Conn.open()', 'B', 'Java Programming', 4, 'Medium'),
+(1, 'Method to release DB resources?', 'finalize()', 'stop()', 'close()', 'release()', 'C', 'Java Programming', 4, 'Easy'),
+
+-- Unit 5: Swing & Event Handling
+(1, 'Top-level container for Swing applications?', 'JPanel', 'JFrame', 'JButton', 'JWindow', 'B', 'Java Programming', 5, 'Easy'),
+(1, 'Lightweight component for grouping widgets?', 'JFrame', 'JPanel', 'Canvas', 'Border', 'B', 'Java Programming', 5, 'Easy'),
+(1, 'Default layout manager for JFrame?', 'FlowLayout', 'GridLayout', 'BorderLayout', 'BoxLayout', 'C', 'Java Programming', 5, 'Medium'),
+(1, 'Class used for a push button in Swing?', 'Button', 'JButton', 'ClickButton', 'JToggle', 'B', 'Java Programming', 5, 'Easy'),
+(1, 'Component for single-line text input?', 'TextArea', 'JTextField', 'Label', 'Input', 'B', 'Java Programming', 5, 'Easy'),
+(1, 'Interface for handling button click events?', 'EventListener', 'ActionListener', 'MouseListener', 'ButtonListener', 'B', 'Java Programming', 5, 'Medium'),
+(1, 'Event class for mouse interactions?', 'ClickEvent', 'InputEvent', 'MouseEvent', 'ActionEvent', 'C', 'Java Programming', 5, 'Easy'),
+(1, 'Method to make a window visible?', 'show()', 'setVisible(true)', 'display()', 'open()', 'B', 'Java Programming', 5, 'Easy'),
+(1, 'Method to set the title of a JFrame?', 'setName()', 'setTitle()', 'setLabel()', 'setText()', 'B', 'Java Programming', 5, 'Easy'),
+(1, 'Class used for custom 2D drawing?', 'Canvas', 'Graphics', 'Paint', 'Drawing', 'B', 'Java Programming', 5, 'Medium');

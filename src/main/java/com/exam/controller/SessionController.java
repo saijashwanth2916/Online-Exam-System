@@ -1,0 +1,118 @@
+package com.exam.controller;
+
+import com.exam.dao.ExamDAO;
+import com.exam.dao.SessionDAO;
+import com.exam.service.ExamService;
+import com.exam.service.SessionRegistry;
+import com.exam.thread.StudentSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.sql.SQLException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+@RestController
+@RequestMapping("/api/sessions")
+@CrossOrigin(originPatterns = "*", allowCredentials = "true")
+public class SessionController {
+
+
+    @Autowired
+    private SessionDAO sessionDAO;
+
+    @Autowired
+    private ExamService examService;
+
+    @Autowired
+    private ExamDAO examDAO;
+
+    @Autowired
+    private SessionRegistry sessionRegistry;
+
+    @PostMapping("/start")
+    public ResponseEntity<?> startSession(@RequestBody Map<String, Integer> request) {
+        int studentId = request.get("studentId");
+        int examId = request.get("examId");
+
+        try {
+            int sessionId = examService.startExamSession(studentId, examId);
+            return ResponseEntity.ok(Map.of(
+                "sessionId", sessionId,
+                "message", "Exam session started."
+            ));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(400).body(Map.of("message", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Internal server error: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{id}/answer")
+    public ResponseEntity<?> recordAnswer(@PathVariable int id, @RequestBody Map<String, Object> request) {
+        if (!sessionRegistry.isActive(id)) {
+            return ResponseEntity.status(404).body(Map.of("message", "Active session not found or already submitted."));
+        }
+
+        int questionId = (int) request.get("questionId");
+        String optionStr = (String) request.get("option");
+        char option = optionStr.charAt(0);
+
+        try {
+            sessionDAO.saveAnswer(id, questionId, option);
+            return ResponseEntity.ok("Answer recorded.");
+        } catch (SQLException e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
+        }
+    }
+
+    // Shared cheat flag store accessible by ResultProcessor
+    public static final ConcurrentHashMap<Integer, Boolean> cheatFlags = new ConcurrentHashMap<>();
+
+    @PostMapping("/{id}/submit")
+    public ResponseEntity<?> submitExam(@PathVariable int id, @RequestBody(required = false) Map<String, Object> body) {
+        StudentSession session = sessionRegistry.get(id);
+        if (session == null) {
+            return ResponseEntity.status(404).body(Map.of("message", "Active session not found."));
+        }
+
+        // Check if the frontend flagged cheating
+        if (body != null && Boolean.TRUE.equals(body.get("cheatFlag"))) {
+            cheatFlags.put(id, true);
+            System.out.printf("  [Anti-Cheat] ⚠️ Session %d flagged for CHEATING.%n", id);
+        }
+        
+        session.manualSubmit();
+        return ResponseEntity.ok("Exam submitted successfully.");
+    }
+
+    @GetMapping("/{id}/status")
+    public ResponseEntity<?> getSessionStatus(@PathVariable int id) {
+        try {
+            com.exam.model.ExamSession session = sessionDAO.getSessionBySessionId(id);
+            if (session == null) {
+                return ResponseEntity.status(404).body(Map.of("message", "Session not found."));
+            }
+
+            int durationMins = examDAO.getDurationMins(session.getExamId());
+            long startedEpoch = session.getStartedAt().atZone(java.time.ZoneId.systemDefault()).toEpochSecond();
+            long nowEpoch = java.time.LocalDateTime.now().atZone(java.time.ZoneId.systemDefault()).toEpochSecond();
+            
+            long remainingSeconds = (durationMins * 60L) - (nowEpoch - startedEpoch);
+            if (remainingSeconds < 0) remainingSeconds = 0;
+
+            Map<String, Object> status = new java.util.HashMap<>();
+            status.put("submitted", session.getStatus() != com.exam.model.ExamSession.Status.IN_PROGRESS);
+            status.put("status", session.getStatus());
+            status.put("examId", session.getExamId());
+            status.put("startTime", session.getStartedAt().toString());
+            status.put("duration", durationMins);
+            status.put("remainingSeconds", remainingSeconds);
+            
+            return ResponseEntity.ok(status);
+        } catch (SQLException e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
+        }
+    }
+}

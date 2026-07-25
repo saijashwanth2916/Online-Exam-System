@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Online Exam System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">OnlineExam</div>
+        <ul class="nav-links">
+            <li><a href="dashboard.html">Exams</a></li>
+            <li><a href="result.html">My Results</a></li>
+            <li><a href="#" onclick="api.logout()">Logout</a></li>
+        </ul>
+        <div id="userProfile" style="font-size: 0.875rem; color: var(--text-muted);"></div>
+    </nav>
+
+    <main class="container">
+        <header style="margin-bottom: 3rem;">
+            <h1>Available Examinations</h1>
+            <p style="color: var(--text-muted);">Select an exam to begin. Ensure you have a stable connection.</p>
+        </header>
+
+        <div id="examList" class="exam-grid">
+            <!-- Dynamic Exam Cards -->
+            <div style="grid-column: 1/-1; text-align: center; padding: 4rem;">
+                <p>Loading exams...</p>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        const student = api.checkAuth();
+        if (student) {
+            // Hardened Check: If session is incomplete (missing branchId), force a fresh login
+            if (student.branchId === undefined || student.branchId === null) {
+                console.warn("Incomplete session data. Refreshing...");
+                api.logout();
+            } else {
+                document.getElementById('userProfile').innerText = `${student.name} (${student.rollNo})`;
+                loadExams();
+            }
+        }
+
+        async function loadExams() {
+            try {
+                const exams = await api.fetch(`/exams?branchId=${student.branchId}`);
+                const container = document.getElementById('examList');
+                
+                if (exams.length === 0) {
+                    container.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 4rem;">
+                            <p style="color: var(--text-muted);">No active exams found for your branch.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = exams.map(exam => `
+                    <div class="glass-card exam-card">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 1rem;">
+                            <span class="badge badge-blue">Interactive</span>
+                            <span style="color: var(--text-muted); font-size: 0.875rem;">${exam.durationMins} Mins</span>
+                        </div>
+                        <h3>${exam.title}</h3>
+                        <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">
+                            Total Marks: ${exam.totalMarks}
+                        </p>
+                        <button onclick="startExam(${exam.id})">Start Examination</button>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function startExam(examId) {
+            if (!confirm("Are you sure you want to start this exam? The timer will begin immediately.")) return;
+            
+            try {
+                const session = await api.fetch('/sessions/start', {
+                    method: 'POST',
+                    body: JSON.stringify({ studentId: student.id, examId: examId })
+                });
+                
+                localStorage.setItem('sessionId', session.sessionId);
+                localStorage.setItem('activeExamId', examId);
+                localStorage.setItem('durationMins', session.durationMins);
+                localStorage.setItem('examStartTime', Date.now());
+                window.location.href = 'exam.html';
+            } catch (err) {
+                alert("Could not start exam: " + err.message);
+            }
+        }
+    </script>
+</body>
+</html>

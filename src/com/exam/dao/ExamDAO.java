@@ -1,0 +1,143 @@
+package com.exam.dao;
+
+import com.exam.model.Exam;
+import com.exam.model.Question;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ExamDAO {
+
+    /** Find exams available to a branch right now. */
+    public List<Exam> findActiveExamsForBranch(int branchId) throws SQLException {
+        String sql = "SELECT * FROM exams " +
+                     "WHERE branch_id = ? AND is_active = TRUE " +
+                     "  AND start_time <= NOW() AND end_time >= NOW()";
+        List<Exam> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, branchId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapExam(rs));
+            }
+        }
+        return list;
+    }
+
+    public Exam findById(int examId) throws SQLException {
+        String sql = "SELECT * FROM exams WHERE id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, examId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapExam(rs) : null;
+            }
+        }
+    }
+
+    /** All questions for an exam, randomised. */
+    public List<Question> findQuestions(int examId) throws SQLException {
+        String sql = "SELECT * FROM questions WHERE exam_id = ? ORDER BY RAND()";
+        List<Question> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, examId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapQuestion(rs));
+            }
+        }
+        return list;
+    }
+
+    /** Create a new exam (coordinator). Returns generated id. */
+    public int create(Exam exam, int coordinatorId) throws SQLException {
+        String sql = "INSERT INTO exams (title, branch_id, duration_mins, total_marks, " +
+                     "start_time, end_time, created_by) VALUES (?,?,?,?,?,?,?)";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, exam.getTitle());
+            ps.setInt(2, exam.getBranchId());
+            ps.setInt(3, exam.getDurationMins());
+            ps.setInt(4, exam.getTotalMarks());
+            ps.setObject(5, exam.getStartTime());
+            ps.setObject(6, exam.getEndTime());
+            ps.setInt(7, coordinatorId);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                return rs.next() ? rs.getInt(1) : -1;
+            }
+        }
+    }
+
+    /** Add a question to an exam. */
+    public void addQuestion(Question q) throws SQLException {
+        String sql = "INSERT INTO questions (exam_id, question_text, option_a, option_b, " +
+                     "option_c, option_d, correct_answer, marks) VALUES (?,?,?,?,?,?,?,?)";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, q.getExamId());
+            ps.setString(2, q.getQuestionText());
+            ps.setString(3, q.getOptionA());
+            ps.setString(4, q.getOptionB());
+            ps.setString(5, q.getOptionC());
+            ps.setString(6, q.getOptionD());
+            ps.setString(7, String.valueOf(q.getCorrectAnswer()));
+            ps.setInt(8, q.getMarks());
+            ps.executeUpdate();
+        }
+    }
+
+    /** Update total_marks of an exam based on sum of its questions. */
+    public void recalcTotalMarks(int examId) throws SQLException {
+        String sql = "UPDATE exams SET total_marks = " +
+                     "(SELECT COALESCE(SUM(marks),0) FROM questions WHERE exam_id = ?) WHERE id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, examId);
+            ps.setInt(2, examId);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<Exam> findByBranch(int branchId) throws SQLException {
+        String sql = "SELECT * FROM exams WHERE branch_id = ? ORDER BY start_time DESC";
+        List<Exam> list = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, branchId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapExam(rs));
+            }
+        }
+        return list;
+    }
+
+    // ── mappers ──────────────────────────────────────────────────────────
+    private Exam mapExam(ResultSet rs) throws SQLException {
+        Exam e = new Exam();
+        e.setId(rs.getInt("id"));
+        e.setTitle(rs.getString("title"));
+        e.setBranchId(rs.getInt("branch_id"));
+        e.setDurationMins(rs.getInt("duration_mins"));
+        e.setTotalMarks(rs.getInt("total_marks"));
+        e.setStartTime(rs.getTimestamp("start_time").toLocalDateTime());
+        e.setEndTime(rs.getTimestamp("end_time").toLocalDateTime());
+        e.setActive(rs.getBoolean("is_active"));
+        return e;
+    }
+
+    private Question mapQuestion(ResultSet rs) throws SQLException {
+        Question q = new Question();
+        q.setId(rs.getInt("id"));
+        q.setExamId(rs.getInt("exam_id"));
+        q.setQuestionText(rs.getString("question_text"));
+        q.setOptionA(rs.getString("option_a"));
+        q.setOptionB(rs.getString("option_b"));
+        q.setOptionC(rs.getString("option_c"));
+        q.setOptionD(rs.getString("option_d"));
+        q.setCorrectAnswer(rs.getString("correct_answer").charAt(0));
+        q.setMarks(rs.getInt("marks"));
+        return q;
+    }
+}

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Results | Online Exam System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .result-card { text-align: center; padding: 4rem; max-width: 600px; margin: 4rem auto; }
+        .score-circle { width: 150px; height: 150px; border-radius: 50%; border: 8px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 800; margin: 0 auto 2rem; color: var(--text-main); }
+        .grade-box { font-size: 1.5rem; font-weight: 700; color: var(--success); margin-bottom: 1rem; }
+        .polling-indicator { font-size: 0.875rem; color: var(--text-muted); margin-top: 1rem; }
+        .spinner { border: 4px solid rgba(255, 255, 255, 0.1); border-left-color: var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 2rem auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">OnlineExam</div>
+        <ul class="nav-links">
+            <li><a href="dashboard.html">Exams</a></li>
+            <li><a href="result.html">My Results</a></li>
+            <li><a href="#" onclick="api.logout()">Logout</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <div id="loadingView" class="glass-card result-card">
+            <h2>Evaluating Your Answers...</h2>
+            <div class="polling-indicator" id="pollStatus">Our background system is grading your exam. Please wait.</div>
+            <div class="spinner" id="mainSpinner"></div>
+        </div>
+
+        <div id="resultView" class="glass-card result-card" style="display: none;">
+            <div class="score-circle" id="score">0</div>
+            <div class="grade-box" id="grade">Pass</div>
+            <h2 id="examName">Examination Result</h2>
+            <p id="details" style="color: var(--text-muted); margin-bottom: 2rem;"></p>
+            <button onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+        </div>
+
+        <div id="historyView" style="margin-top: 4rem;">
+            <h2>Recent Attempts</h2>
+            <div id="resultsList" class="exam-grid"></div>
+        </div>
+    </main>
+
+    <script src="js/api.js"></script>
+    <script>
+        const student = api.checkAuth();
+        let pollInterval;
+        let pollCount = 0;
+        const maxPollAttempts = 40; // ~2 minutes
+
+        if (student) {
+            loadHistory();
+            startPolling();
+        }
+
+        async function loadHistory() {
+            const container = document.getElementById('resultsList');
+            try {
+                const results = await api.fetch(`/results/student/${student.id}`);
+                if (results.length === 0) {
+                    container.innerHTML = `
+                        <div style="grid-column: 1/-1; text-align: center; padding: 4rem;">
+                            <p style="color: var(--text-muted);">No data available. You haven't taken any exams yet.</p>
+                        </div>
+                    `;
+                    return [];
+                }
+                container.innerHTML = results.map(r => `
+                    <div class="glass-card" style="padding: 1.5rem;">
+                        <h4 style="margin-bottom:0.5rem;">${r[0]}</h4>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span class="badge badge-green">${r[4]}</span>
+                            <span style="font-weight: 700;">${r[1]} / ${r[2]}</span>
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.75rem;">${r[5]}</div>
+                    </div>
+                `).join('');
+                return results;
+            } catch (err) { console.error(err); return []; }
+        }
+
+        async function startPolling() {
+            pollInterval = setInterval(async () => {
+                pollCount++;
+                if (pollCount > maxPollAttempts) {
+                    clearInterval(pollInterval);
+                    document.getElementById('mainSpinner').style.display = 'none';
+                    document.getElementById('pollStatus').innerHTML = "Result generation is taking longer than expected. <br><br> <span style='color:var(--warning)'>Your answers are safe. Please check back in a few minutes.</span>";
+                    return;
+                }
+
+                const results = await loadHistory();
+                if (results.length > 0) {
+                    // Check if the most recent result is what we're looking for
+                    // (For MVP, we just show the latest)
+                    displayResult(results[0]);
+                    clearInterval(pollInterval);
+                    
+                    // Essential Cleanup
+                    localStorage.removeItem('sessionId');
+                    localStorage.removeItem('examStartTime');
+                    localStorage.removeItem('switches');
+                    localStorage.removeItem('activeExamId');
+                }
+            }, 3000);
+        }
+
+        function displayResult(res) {
+            document.getElementById('loadingView').style.display = 'none';
+            document.getElementById('resultView').style.display = 'block';
+            document.getElementById('examName').innerText = res[0];
+            document.getElementById('score').innerText = res[1];
+            document.getElementById('grade').innerText = `Grade: ${res[4]}`;
+            document.getElementById('details').innerText = `Percentage: ${res[3]}% | Total Marks: ${res[2]}`;
+        }
+    </script>
+</body>
+</html>
