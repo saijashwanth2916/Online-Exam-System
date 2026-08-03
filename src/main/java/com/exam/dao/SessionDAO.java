@@ -337,4 +337,32 @@ public class SessionDAO {
         }
         return result;
     }
+
+    public void logActivity(int sessionId, String action) throws SQLException {
+        String sql = "INSERT INTO session_logs (session_id, log_time, action) VALUES (?, NOW(), ?)";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, sessionId);
+            ps.setString(2, action);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<java.util.Map<String, Object>> getLogs(int sessionId) throws SQLException {
+        String sql = "SELECT log_time, action FROM session_logs WHERE session_id = ? ORDER BY log_time ASC";
+        List<java.util.Map<String, Object>> logs = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, sessionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    java.util.Map<String, Object> map = new java.util.HashMap<>();
+                    map.put("time", rs.getString("log_time"));
+                    map.put("action", rs.getString("action"));
+                    logs.add(map);
+                }
+            }
+        }
+        return logs;
+    }
 }

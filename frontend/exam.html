@@ -203,8 +203,20 @@
         }
 
         // ----- Anti-Cheat Methods -----
+        async function logActivity(action) {
+            if (navigator.onLine && sessionId) {
+                try {
+                    await api.fetch(`/sessions/${sessionId}/log`, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: action })
+                    }, 0);
+                } catch(e) {}
+            }
+        }
+
         function handleFullscreenChange() {
             if (!document.fullscreenElement && !submitted) {
+                logActivity("Exited Fullscreen");
                 showOverlay("Fullscreen Exit Detected", "You must remain in fullscreen mode during the exam.");
             }
         }
@@ -218,6 +230,8 @@
                 lastSwitchTime = now;
                 let switchCount = parseInt(localStorage.getItem('switches') || '0') + 1;
                 localStorage.setItem('switches', switchCount);
+
+                logActivity("Tab Switched (Count: " + switchCount + ")");
 
                 if (switchCount >= 4) {
                     alert("Security alert: Tab switches limit exceeded. Exam Auto-Submitting.");

@@ -130,4 +130,21 @@ public class SessionController {
             return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
         }
     }
+
+    @PostMapping("/{id}/log")
+    public ResponseEntity<?> logActivity(@PathVariable int id, @RequestBody Map<String, String> request) {
+        if (!sessionRegistry.isActive(id)) {
+            return ResponseEntity.status(404).body(Map.of("message", "Active session not found."));
+        }
+        try {
+            String action = request.get("action");
+            if (action != null && !action.trim().isEmpty()) {
+                sessionDAO.logActivity(id, action);
+                System.out.printf("  [Anti-Cheat] ⚠️ Session %d flagged: %s%n", id, action);
+            }
+            return ResponseEntity.ok(Map.of("message", "Logged successfully."));
+        } catch (SQLException e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
+        }
+    }
 }

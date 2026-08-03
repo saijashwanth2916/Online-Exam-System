@@ -129,7 +129,9 @@ public class AdminController {
                 // For richness, we try to fetch names
                 Student s = studentDAO.findById(session.getStudentId());
                 map.put("studentName", s != null ? s.getName() : "Unknown");
-                map.put("examId", 0); // Placeholder
+                Exam e = examDAO.findById(session.getExamId());
+                map.put("examId", session.getExamId());
+                map.put("examTitle", e != null ? e.getTitle() : "Unknown");
                 list.add(map);
             }
             return ResponseEntity.ok(list);
@@ -265,5 +267,15 @@ public class AdminController {
 
     private ResponseEntity<?> unauthorized() {
         return ResponseEntity.status(403).body(Map.of("message", "Forbidden: Invalid Admin Key."));
+    }
+
+    @GetMapping("/sessions/{id}/logs")
+    public ResponseEntity<?> getSessionLogs(@PathVariable int id, jakarta.servlet.http.HttpServletRequest request) {
+        if (!validateAdmin(request)) return unauthorized();
+        try {
+            return ResponseEntity.ok(sessionDAO.getLogs(id));
+        } catch (SQLException e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Database error."));
+        }
     }
 }

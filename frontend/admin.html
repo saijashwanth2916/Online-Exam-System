@@ -98,10 +98,11 @@
                         <th>Session ID</th>
                         <th>Student Name</th>
                         <th>Status</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody id="active-sessions-body">
-                    <tr><td colspan="3" style="text-align:center;">No students online.</td></tr>
+                    <tr><td colspan="4" style="text-align:center;">No students online.</td></tr>
                 </tbody>
             </table>
         </div>
@@ -333,6 +334,18 @@
         </div>
     </div>
 
+    <!-- Logs Modal -->
+    <div id="logsModal" class="warning-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center;">
+        <div class="glass-card" style="padding: 2rem; max-width: 600px; width: 90%;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h2 id="logStudentName" style="margin: 0; color: var(--primary);">Session Logs</h2>
+                <button onclick="closeLogsModal()" style="background: transparent; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+            </div>
+            <div id="logEntries" style="max-height: 400px; overflow-y: auto; text-align: left; background: rgba(255,255,255,0.05); padding: 1rem; border-radius: 8px;">
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="js/api.js"></script>
     <script>
@@ -408,6 +421,37 @@
 
         let currentResults = [];
         let scoreChartInstance = null;
+        let activeLogSessionId = null;
+        let logInterval = null;
+
+        function viewLogs(sessionId, studentName) {
+            document.getElementById('logStudentName').innerText = `Logs for ${studentName}`;
+            document.getElementById('logsModal').style.display = 'flex';
+            activeLogSessionId = sessionId;
+            fetchLogs();
+            logInterval = setInterval(fetchLogs, 3000);
+        }
+
+        function closeLogsModal() {
+            document.getElementById('logsModal').style.display = 'none';
+            if (logInterval) clearInterval(logInterval);
+            activeLogSessionId = null;
+        }
+
+        async function fetchLogs() {
+            if (!activeLogSessionId) return;
+            try {
+                const logs = await api.fetch(`/admin/sessions/${activeLogSessionId}/logs`);
+                const container = document.getElementById('logEntries');
+                if (logs.length === 0) {
+                    container.innerHTML = '<div style="color: var(--text-muted);">No suspicious activity detected.</div>';
+                } else {
+                    container.innerHTML = logs.map(l => `<div style="margin-bottom: 0.5rem; color: #f59e0b; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.5rem;">[${new Date(l.time).toLocaleTimeString()}] ${l.action}</div>`).join('');
+                }
+            } catch (e) {
+                console.error("Failed to fetch logs", e);
+            }
+        }
 
         function exportCSV() {
             if (!currentResults || currentResults.length === 0) { alert("No data to export."); return; }
@@ -496,8 +540,9 @@
                         <td><code style="color:var(--primary)">#${s.sessionId}</code></td>
                         <td><strong>${s.studentName}</strong></td>
                         <td><span class="grade-badge" style="background:rgba(16,185,129,0.1); color:#10b981;">In-Progress ✍️</span></td>
+                        <td><button class="btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;" onclick="viewLogs(${s.sessionId}, '${s.studentName.replace(/'/g, "\\'")}')">View Logs</button></td>
                     </tr>
-                `).join('') || '<tr><td colspan="3" style="text-align:center;">No active sessions.</td></tr>';
+                `).join('') || '<tr><td colspan="4" style="text-align:center;">No active sessions.</td></tr>';
 
                 // Fetch Student Directory
                 const allStudents = await api.fetch('/admin/all-students');

@@ -39,6 +39,7 @@ public class StudentSession implements Runnable {
 
     public int getStudentId() { return studentId; }
     public int getSessionId() { return sessionId; }
+    public int getExamId() { return examId; }
 
     @Override
     public void run() {
