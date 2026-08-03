@@ -12,6 +12,7 @@ public class Exam {
     private LocalDateTime endTime;
     private boolean active;
     private int questionsToServe;
+    private String passcode;
 
     public Exam() {}
 
@@ -33,6 +34,8 @@ public class Exam {
     public void setActive(boolean active) { this.active = active; }
     public int getQuestionsToServe() { return questionsToServe; }
     public void setQuestionsToServe(int questionsToServe) { this.questionsToServe = questionsToServe; }
+    public String getPasscode() { return passcode; }
+    public void setPasscode(String passcode) { this.passcode = passcode; }
 
     @Override
     public String toString() {

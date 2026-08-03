@@ -33,11 +33,18 @@ public class ExamService {
      * Hardened session start with validation.
      * Uses Registry cleanup if thread submission fails.
      */
-    public int startExamSession(int studentId, int examId) throws Exception {
+    public int startExamSession(int studentId, int examId, String providedPasscode) throws Exception {
         // 1. Validations
         Exam exam = examDAO.findById(examId);
         if (exam == null) throw new IllegalArgumentException("Exam not found");
         if (!exam.isActive()) throw new IllegalStateException("Exam is not active");
+
+        // Passcode validation
+        if (exam.getPasscode() != null && !exam.getPasscode().trim().isEmpty()) {
+            if (providedPasscode == null || !providedPasscode.equals(exam.getPasscode())) {
+                throw new IllegalStateException("Invalid Exam Passcode");
+            }
+        }
 
         if (sessionDAO.hasAttempted(studentId, examId)) {
             throw new IllegalStateException("Exam already attempted");

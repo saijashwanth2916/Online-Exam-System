@@ -246,6 +246,10 @@
                             <label>End Time (YYYY-MM-DDTHH:MM)</label>
                             <input type="datetime-local" id="courseEnd" required>
                         </div>
+                        <div class="input-group">
+                            <label>Exam Passcode (Optional)</label>
+                            <input type="text" id="coursePasscode" placeholder="Leave blank for no passcode">
+                        </div>
                         <button type="submit">Create Course</button>
                     </form>
                 </div>
@@ -366,7 +370,8 @@
                         totalMarks: parseInt(document.getElementById('courseMarks').value),
                         questionsToServe: parseInt(document.getElementById('courseQuestionsToServe').value),
                         startTime: document.getElementById('courseStart').value + ":00",
-                        endTime: document.getElementById('courseEnd').value + ":00"
+                        endTime: document.getElementById('courseEnd').value + ":00",
+                        passcode: document.getElementById('coursePasscode').value
                     })
                 });
                 alert('Course created successfully!');

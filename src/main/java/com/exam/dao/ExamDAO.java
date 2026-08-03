@@ -73,8 +73,8 @@ public class ExamDAO {
     }
 
     public int saveExam(Exam e) throws SQLException {
-        String sql = "INSERT INTO exams (title, branch_id, duration_mins, total_marks, start_time, end_time, is_active, questions_to_serve) " +
-                     "VALUES (?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO exams (title, branch_id, duration_mins, total_marks, start_time, end_time, is_active, questions_to_serve, passcode) " +
+                     "VALUES (?,?,?,?,?,?,?,?,?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, e.getTitle());
@@ -85,6 +85,7 @@ public class ExamDAO {
             ps.setTimestamp(6, Timestamp.valueOf(e.getEndTime()));
             ps.setBoolean(7, e.isActive());
             ps.setInt(8, e.getQuestionsToServe());
+            ps.setString(9, e.getPasscode());
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) return rs.getInt(1);
@@ -122,6 +123,7 @@ public class ExamDAO {
         e.setEndTime(rs.getTimestamp("end_time").toLocalDateTime());
         e.setActive(rs.getBoolean("is_active"));
         e.setQuestionsToServe(rs.getInt("questions_to_serve"));
+        e.setPasscode(rs.getString("passcode"));
         return e;
     }
 

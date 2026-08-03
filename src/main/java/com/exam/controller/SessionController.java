@@ -32,12 +32,13 @@ public class SessionController {
     private SessionRegistry sessionRegistry;
 
     @PostMapping("/start")
-    public ResponseEntity<?> startSession(@RequestBody Map<String, Integer> request) {
-        int studentId = request.get("studentId");
-        int examId = request.get("examId");
+    public ResponseEntity<?> startSession(@RequestBody Map<String, Object> request) {
+        int studentId = (int) request.get("studentId");
+        int examId = (int) request.get("examId");
+        String passcode = (String) request.get("passcode");
 
         try {
-            int sessionId = examService.startExamSession(studentId, examId);
+            int sessionId = examService.startExamSession(studentId, examId, passcode);
             return ResponseEntity.ok(Map.of(
                 "sessionId", sessionId,
                 "message", "Exam session started."

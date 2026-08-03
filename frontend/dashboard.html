@@ -80,10 +80,12 @@
         async function startExam(examId) {
             if (!confirm("Are you sure you want to start this exam? The timer will begin immediately.")) return;
             
+            const passcode = prompt("If this exam requires a passcode, please enter it now (otherwise leave blank):") || "";
+            
             try {
                 const session = await api.fetch('/sessions/start', {
                     method: 'POST',
-                    body: JSON.stringify({ studentId: student.id, examId: examId })
+                    body: JSON.stringify({ studentId: student.id, examId: examId, passcode: passcode })
                 });
                 
                 localStorage.setItem('sessionId', session.sessionId);

@@ -165,6 +165,9 @@
                 document.addEventListener("visibilitychange", handleVisibilityChange);
                 document.addEventListener("fullscreenchange", handleFullscreenChange);
                 document.addEventListener("contextmenu", e => e.preventDefault()); // Block right click
+                document.addEventListener("copy", e => e.preventDefault());
+                document.addEventListener("cut", e => e.preventDefault());
+                document.addEventListener("paste", e => e.preventDefault());
                 document.addEventListener("keydown", e => {
                     // Block F12, Ctrl+Shift+I, Copy, Paste
                     if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && e.key === 'I') || (e.ctrlKey && (e.key === 'c' || e.key === 'v'))) {

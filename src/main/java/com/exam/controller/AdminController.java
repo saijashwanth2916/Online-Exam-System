@@ -198,6 +198,10 @@ public class AdminController {
             e.setStartTime(LocalDateTime.parse((String) requestBody.get("startTime")));
             e.setEndTime(LocalDateTime.parse((String) requestBody.get("endTime")));
             e.setActive(true);
+            
+            if (requestBody.containsKey("passcode") && !((String) requestBody.get("passcode")).trim().isEmpty()) {
+                e.setPasscode((String) requestBody.get("passcode"));
+            }
 
             int id = examDAO.saveExam(e);
             return ResponseEntity.ok(Map.of("id", id));
