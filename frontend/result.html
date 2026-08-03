@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Results | Online Exam System</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         .result-card { text-align: center; padding: 4rem; max-width: 600px; margin: 4rem auto; }
         .score-circle { width: 150px; height: 150px; border-radius: 50%; border: 8px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 800; margin: 0 auto 2rem; color: var(--text-main); }
@@ -31,12 +32,20 @@
             <div class="spinner" id="mainSpinner"></div>
         </div>
 
-        <div id="resultView" class="glass-card result-card" style="display: none;">
-            <div class="score-circle" id="score">0</div>
-            <div class="grade-box" id="grade">Pass</div>
-            <h2 id="examName">Examination Result</h2>
-            <p id="details" style="color: var(--text-muted); margin-bottom: 2rem;"></p>
-            <button onclick="window.location.href='dashboard.html'">Back to Dashboard</button>
+        <div id="resultView" class="glass-card result-card" style="display: none; padding: 2rem;">
+            <div id="scorecardContent" style="padding: 2rem;">
+                <h1 style="color: var(--primary); margin-bottom: 2rem;">Official Scorecard</h1>
+                <div class="score-circle" id="score">0</div>
+                <div class="grade-box" id="grade">Pass</div>
+                <h2 id="examName">Examination Result</h2>
+                <p id="details" style="color: var(--text-muted); margin-bottom: 1rem;"></p>
+                <div id="percentileBox" style="font-size: 1.25rem; font-weight: bold; margin-bottom: 1rem; color: var(--primary);"></div>
+                <div id="topicBreakdown" style="text-align: left; background: rgba(255,255,255,0.05); padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem;"></div>
+            </div>
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <button onclick="downloadPDF()" class="btn-success">📥 Download PDF</button>
+                <button onclick="window.location.href='dashboard.html'" class="btn-secondary">Back to Dashboard</button>
+            </div>
         </div>
 
         <div id="historyView" style="margin-top: 4rem;">
@@ -109,13 +118,53 @@
             }, 3000);
         }
 
-        function displayResult(res) {
+        async function displayResult(res) {
             document.getElementById('loadingView').style.display = 'none';
             document.getElementById('resultView').style.display = 'block';
             document.getElementById('examName').innerText = res[0];
             document.getElementById('score').innerText = res[1];
             document.getElementById('grade').innerText = `Grade: ${res[4]}`;
             document.getElementById('details').innerText = `Percentage: ${res[3]}% | Total Marks: ${res[2]}`;
+            
+            const sessionId = res[6];
+            const examId = res[7];
+            const score = res[1];
+
+            try {
+                const analytics = await api.fetch(`/sessions/${sessionId}/analytics?examId=${examId}&score=${score}`);
+                
+                document.getElementById('percentileBox').innerText = `🏆 You scored higher than ${analytics.percentile.toFixed(1)}% of students`;
+                
+                const tb = document.getElementById('topicBreakdown');
+                if (analytics.topics && analytics.topics.length > 0) {
+                    tb.innerHTML = '<h3 style="margin-bottom: 1rem;">Topic Breakdown</h3>' + 
+                        analytics.topics.map(t => `
+                            <div style="margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
+                                <span>${t.topic}</span>
+                                <span>${t.correct}/${t.total} (${t.percentage.toFixed(0)}%)</span>
+                            </div>
+                            <div style="background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; height: 8px; margin-bottom: 1rem;">
+                                <div style="background: var(--primary); width: ${t.percentage}%; height: 100%;"></div>
+                            </div>
+                        `).join('');
+                } else {
+                    tb.innerHTML = '<p style="color: var(--text-muted);">No topic data available.</p>';
+                }
+            } catch(e) {
+                console.error("Failed to fetch analytics", e);
+            }
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('scorecardContent');
+            const opt = {
+                margin:       1,
+                filename:     `Scorecard_${document.getElementById('examName').innerText}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
         }
     </script>
 </body>

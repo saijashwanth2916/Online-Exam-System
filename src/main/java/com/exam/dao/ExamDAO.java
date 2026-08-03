@@ -95,8 +95,8 @@ public class ExamDAO {
     }
 
     public void saveQuestion(Question q) throws SQLException {
-        String sql = "INSERT INTO questions (exam_id, question_text, option_a, option_b, option_c, option_d, correct_answer, marks) " +
-                     "VALUES (?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO questions (exam_id, question_text, option_a, option_b, option_c, option_d, correct_answer, marks, topic) " +
+                     "VALUES (?,?,?,?,?,?,?,?,?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, q.getExamId());
@@ -107,6 +107,7 @@ public class ExamDAO {
             ps.setString(6, q.getOptionD());
             ps.setString(7, String.valueOf(q.getCorrectAnswer()));
             ps.setInt(8, q.getMarks());
+            ps.setString(9, q.getTopic() != null ? q.getTopic() : "General");
             ps.executeUpdate();
         }
     }
@@ -138,6 +139,7 @@ public class ExamDAO {
         q.setOptionD(rs.getString("option_d"));
         q.setCorrectAnswer(rs.getString("correct_answer").charAt(0));
         q.setMarks(rs.getInt("marks"));
+        q.setTopic(rs.getString("topic"));
         return q;
     }
 

@@ -10,8 +10,12 @@ public class Question {
     private String optionD;
     private char correctAnswer;
     private int marks;
+    private String topic;
 
     public Question() {}
+
+    public String getTopic() { return topic; }
+    public void setTopic(String topic) { this.topic = topic; }
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }

@@ -115,5 +115,19 @@ public class SessionController {
         } catch (SQLException e) {
             return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
         }
+    @GetMapping("/{id}/analytics")
+    public ResponseEntity<?> getAnalytics(@PathVariable int id, @RequestParam int examId, @RequestParam int score) {
+        try {
+            double percentile = sessionDAO.getPercentile(examId, score);
+            java.util.List<Map<String, Object>> topicBreakdown = sessionDAO.getTopicBreakdown(id);
+
+            Map<String, Object> analytics = new java.util.HashMap<>();
+            analytics.put("percentile", percentile);
+            analytics.put("topics", topicBreakdown);
+            
+            return ResponseEntity.ok(analytics);
+        } catch (SQLException e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
+        }
     }
 }

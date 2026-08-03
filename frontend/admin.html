@@ -266,6 +266,10 @@
                             <label>Question Text</label>
                             <input type="text" id="qText" required>
                         </div>
+                        <div class="input-group">
+                            <label>Topic (Optional)</label>
+                            <input type="text" id="qTopic" placeholder="e.g. Mathematics">
+                        </div>
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
                             <div class="input-group">
                                 <label>Option A</label>
@@ -393,7 +397,8 @@
                         optionC: document.getElementById('qOptC').value,
                         optionD: document.getElementById('qOptD').value,
                         correctAnswer: document.getElementById('qAns').value.toUpperCase(),
-                        marks: parseInt(document.getElementById('qMarks').value)
+                        marks: parseInt(document.getElementById('qMarks').value),
+                        topic: document.getElementById('qTopic').value
                     })
                 });
                 alert('Question added successfully!');

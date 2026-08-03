@@ -113,7 +113,7 @@ public class SessionDAO {
     }
 
     public List<String[]> getStudentResults(int studentId) throws SQLException {
-        String sql = "SELECT e.title, r.score, r.total_marks, r.percentage, r.grade, r.calculated_at " +
+        String sql = "SELECT e.title, r.score, r.total_marks, r.percentage, r.grade, r.calculated_at, r.session_id, r.exam_id " +
                      "FROM results r JOIN exams e ON r.exam_id = e.id " +
                      "WHERE r.student_id = ? ORDER BY r.calculated_at DESC";
         List<String[]> rows = new ArrayList<>();
@@ -128,7 +128,9 @@ public class SessionDAO {
                         rs.getString("total_marks"),
                         String.format("%.1f", rs.getDouble("percentage")),
                         rs.getString("grade"),
-                        rs.getString("calculated_at")
+                        rs.getString("calculated_at"),
+                        rs.getString("session_id"),
+                        rs.getString("exam_id")
                     });
                 }
             }
@@ -282,6 +284,53 @@ public class SessionDAO {
                     map.put("percentage", rs.getDouble("percentage"));
                     map.put("grade", rs.getString("grade"));
                     map.put("calculatedAt", rs.getString("calculated_at"));
+                    result.add(map);
+                }
+            }
+        }
+        return result;
+    }
+
+    public double getPercentile(int examId, int score) throws SQLException {
+        String sql = "SELECT " +
+                     "(SELECT COUNT(*) FROM results WHERE exam_id = ? AND score < ?) * 100.0 / " +
+                     "NULLIF((SELECT COUNT(*) FROM results WHERE exam_id = ?), 0) AS percentile";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, examId);
+            ps.setInt(2, score);
+            ps.setInt(3, examId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    double p = rs.getDouble("percentile");
+                    return rs.wasNull() ? 100.0 : p;
+                }
+            }
+        }
+        return 100.0;
+    }
+
+    public List<java.util.Map<String, Object>> getTopicBreakdown(int sessionId) throws SQLException {
+        String sql = "SELECT q.topic, " +
+                     "COUNT(q.id) AS total_questions, " +
+                     "SUM(CASE WHEN a.is_correct = TRUE THEN 1 ELSE 0 END) AS correct_answers " +
+                     "FROM questions q " +
+                     "JOIN answers a ON q.id = a.question_id " +
+                     "WHERE a.session_id = ? " +
+                     "GROUP BY q.topic";
+        List<java.util.Map<String, Object>> result = new ArrayList<>();
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, sessionId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    java.util.Map<String, Object> map = new java.util.HashMap<>();
+                    map.put("topic", rs.getString("topic"));
+                    map.put("total", rs.getInt("total_questions"));
+                    map.put("correct", rs.getInt("correct_answers"));
+                    int total = rs.getInt("total_questions");
+                    double percent = total > 0 ? (rs.getInt("correct_answers") * 100.0 / total) : 0;
+                    map.put("percentage", percent);
                     result.add(map);
                 }
             }
