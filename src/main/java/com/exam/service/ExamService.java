@@ -33,7 +33,7 @@ public class ExamService {
      * Hardened session start with validation.
      * Uses Registry cleanup if thread submission fails.
      */
-    public int startExamSession(int studentId, int examId, String providedPasscode) throws Exception {
+    public com.exam.model.ExamSession startExamSession(int studentId, int examId, String providedPasscode) throws Exception {
         // 1. Validations
         Exam exam = examDAO.findById(examId);
         if (exam == null) throw new IllegalArgumentException("Exam not found");
@@ -44,6 +44,27 @@ public class ExamService {
             if (providedPasscode == null || !providedPasscode.equals(exam.getPasscode())) {
                 throw new IllegalStateException("Invalid Exam Passcode");
             }
+        }
+        
+        // Auto-Resume Check
+        com.exam.model.ExamSession existingSession = sessionDAO.getActiveSession(studentId, examId);
+        if (existingSession != null) {
+            System.out.printf("  [Session] Resuming session %d for Student %d%n", existingSession.getId(), studentId);
+            // Ensure thread is running
+            if (!sessionRegistry.isActive(existingSession.getId())) {
+                StudentSession session = new StudentSession(
+                        studentId, examId, existingSession.getId(), exam,
+                        sessionDAO, resultService, sessionRegistry, existingSession.getRemainingTime()
+                );
+                sessionRegistry.register(existingSession.getId(), session);
+                try {
+                    executorService.submit(session);
+                } catch (Exception e) {
+                    sessionRegistry.remove(existingSession.getId());
+                    throw e;
+                }
+            }
+            return existingSession;
         }
 
         if (sessionDAO.hasAttempted(studentId, examId)) {
@@ -57,7 +78,7 @@ public class ExamService {
         // 3. Create thread
         StudentSession session = new StudentSession(
                 studentId, examId, sessionId, exam,
-                sessionDAO, resultService, sessionRegistry
+                sessionDAO, resultService, sessionRegistry, null
         );
 
         // 4. Register and Submit
@@ -69,7 +90,9 @@ public class ExamService {
             throw e; // Thread pool might be full (RejectedExecutionException)
         }
 
-        return sessionId;
+        com.exam.model.ExamSession newSession = new com.exam.model.ExamSession();
+        newSession.setId(sessionId);
+        return newSession;
     }
 
     /**

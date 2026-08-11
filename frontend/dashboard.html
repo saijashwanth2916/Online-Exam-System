@@ -90,8 +90,16 @@
                 
                 localStorage.setItem('sessionId', session.sessionId);
                 localStorage.setItem('activeExamId', examId);
-                localStorage.setItem('durationMins', session.durationMins);
                 localStorage.setItem('examStartTime', Date.now());
+                
+                if (session.savedState) {
+                    try {
+                        const parsedState = JSON.parse(session.savedState);
+                        if (parsedState.answers) localStorage.setItem(`exam_${session.sessionId}_answers`, JSON.stringify(parsedState.answers));
+                        if (parsedState.reviewMarks) localStorage.setItem(`exam_${session.sessionId}_review`, JSON.stringify(parsedState.reviewMarks));
+                    } catch(e) { console.error(e); }
+                }
+
                 window.location.href = 'exam.html';
             } catch (err) {
                 alert("Could not start exam: " + err.message);

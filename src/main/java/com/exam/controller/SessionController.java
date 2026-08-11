@@ -38,11 +38,18 @@ public class SessionController {
         String passcode = (String) request.get("passcode");
 
         try {
-            int sessionId = examService.startExamSession(studentId, examId, passcode);
-            return ResponseEntity.ok(Map.of(
-                "sessionId", sessionId,
-                "message", "Exam session started."
-            ));
+            com.exam.model.ExamSession examSession = examService.startExamSession(studentId, examId, passcode);
+            
+            java.util.Map<String, Object> responseMap = new java.util.HashMap<>();
+            responseMap.put("sessionId", examSession.getId());
+            responseMap.put("message", "Exam session started.");
+            
+            if (examSession.getSavedState() != null) {
+                responseMap.put("savedState", examSession.getSavedState());
+                responseMap.put("remainingTime", examSession.getRemainingTime());
+            }
+
+            return ResponseEntity.ok(responseMap);
         } catch (IllegalStateException e) {
             return ResponseEntity.status(400).body(Map.of("message", e.getMessage()));
         } catch (Exception e) {
@@ -115,6 +122,8 @@ public class SessionController {
         } catch (SQLException e) {
             return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
         }
+    }
+    
     @GetMapping("/{id}/analytics")
     public ResponseEntity<?> getAnalytics(@PathVariable int id, @RequestParam int examId, @RequestParam int score) {
         try {
@@ -143,6 +152,27 @@ public class SessionController {
                 System.out.printf("  [Anti-Cheat] ⚠️ Session %d flagged: %s%n", id, action);
             }
             return ResponseEntity.ok(Map.of("message", "Logged successfully."));
+        } catch (SQLException e) {
+            return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{id}/save")
+    public ResponseEntity<?> saveState(@PathVariable int id, @RequestBody Map<String, Object> request) {
+        if (!sessionRegistry.isActive(id)) {
+            return ResponseEntity.status(404).body(Map.of("message", "Active session not found."));
+        }
+        try {
+            String savedState = (String) request.get("savedState");
+            Integer remainingTime = null;
+            if (request.get("remainingTime") instanceof Number) {
+                remainingTime = ((Number) request.get("remainingTime")).intValue();
+            }
+            
+            if (savedState != null && remainingTime != null) {
+                sessionDAO.saveState(id, savedState, remainingTime);
+            }
+            return ResponseEntity.ok(Map.of("message", "State saved successfully."));
         } catch (SQLException e) {
             return ResponseEntity.status(500).body(Map.of("message", "Database error: " + e.getMessage()));
         }

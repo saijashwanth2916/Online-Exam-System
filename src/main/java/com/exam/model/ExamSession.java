@@ -11,6 +11,8 @@ public class ExamSession {
     private LocalDateTime startedAt;
     private LocalDateTime submittedAt;
     private Status status;
+    private String savedState;
+    private Integer remainingTime;
 
     public ExamSession() {}
 
@@ -26,4 +28,8 @@ public class ExamSession {
     public void setSubmittedAt(LocalDateTime submittedAt) { this.submittedAt = submittedAt; }
     public Status getStatus() { return status; }
     public void setStatus(Status status) { this.status = status; }
+    public String getSavedState() { return savedState; }
+    public void setSavedState(String savedState) { this.savedState = savedState; }
+    public Integer getRemainingTime() { return remainingTime; }
+    public void setRemainingTime(Integer remainingTime) { this.remainingTime = remainingTime; }
 }

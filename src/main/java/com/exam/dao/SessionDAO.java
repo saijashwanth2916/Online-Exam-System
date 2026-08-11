@@ -234,6 +234,37 @@ public class SessionDAO {
                     Timestamp sub = rs.getTimestamp("submitted_at");
                     if (sub != null) es.setSubmittedAt(sub.toLocalDateTime());
                     es.setStatus(ExamSession.Status.valueOf(rs.getString("status")));
+                    es.setSavedState(rs.getString("saved_state"));
+                    int rt = rs.getInt("remaining_time");
+                    if (!rs.wasNull()) {
+                        es.setRemainingTime(rt);
+                    }
+                    return es;
+                }
+            }
+        }
+        return null;
+    }
+
+    public ExamSession getActiveSession(int studentId, int examId) throws SQLException {
+        String sql = "SELECT * FROM exam_sessions WHERE student_id = ? AND exam_id = ? AND status = 'IN_PROGRESS' ORDER BY id DESC LIMIT 1";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, studentId);
+            ps.setInt(2, examId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    ExamSession es = new ExamSession();
+                    es.setId(rs.getInt("id"));
+                    es.setStudentId(rs.getInt("student_id"));
+                    es.setExamId(rs.getInt("exam_id"));
+                    es.setStartedAt(rs.getTimestamp("started_at").toLocalDateTime());
+                    es.setStatus(ExamSession.Status.IN_PROGRESS);
+                    es.setSavedState(rs.getString("saved_state"));
+                    int rt = rs.getInt("remaining_time");
+                    if (!rs.wasNull()) {
+                        es.setRemainingTime(rt);
+                    }
                     return es;
                 }
             }
@@ -364,5 +395,16 @@ public class SessionDAO {
             }
         }
         return logs;
+    }
+
+    public void saveState(int sessionId, String savedState, int remainingTime) throws SQLException {
+        String sql = "UPDATE exam_sessions SET saved_state = ?, remaining_time = ? WHERE id = ?";
+        try (Connection con = DBConnection.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, savedState);
+            ps.setInt(2, remainingTime);
+            ps.setInt(3, sessionId);
+            ps.executeUpdate();
+        }
     }
 }

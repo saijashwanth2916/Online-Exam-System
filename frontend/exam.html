@@ -107,7 +107,8 @@
         let examLoadedAt = Date.now();
         let lastSwitchTime = 0;
         let submitted = false;
-        let initialRemainingSeconds = 0;
+        let currentRemainingSeconds = 0;
+        let saveInterval = null;
         let stream = null;
         let cheatDetected = false;
 
@@ -149,7 +150,7 @@
                     cleanupAndRedirect('result.html');
                     return;
                 }
-                initialRemainingSeconds = status.remainingSeconds;
+                currentRemainingSeconds = status.remainingSeconds;
 
                 // 2. Setup Back Button Guard
                 window.history.pushState(null, "", window.location.href);
@@ -186,7 +187,7 @@
                 
                 renderNav();
                 showQuestion(0);
-                startTimer(initialRemainingSeconds);
+                startTimer(currentRemainingSeconds);
             } catch (err) {
                 console.error(err);
                 if (err.message && err.message.includes("404")) cleanupAndRedirect('dashboard.html');
@@ -245,31 +246,44 @@
 
         // ----- Timer & Sync -----
         function startTimer(initialSeconds) {
-            let remaining = initialSeconds;
+            currentRemainingSeconds = initialSeconds;
             const timerDiv = document.getElementById('timer');
 
             timerInterval = setInterval(() => {
                 if (submitted) { clearInterval(timerInterval); return; }
                 
-                if (remaining <= 0) {
+                if (currentRemainingSeconds <= 0) {
                     clearInterval(timerInterval);
                     submit(true);
                     return;
                 }
                 
-                const mins = Math.floor(remaining / 60);
-                const secs = remaining % 60;
+                const mins = Math.floor(currentRemainingSeconds / 60);
+                const secs = currentRemainingSeconds % 60;
                 timerDiv.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
                 
-                // Pulse effect under 5 minutes (300 seconds)
-                if (remaining < 300) {
+                if (currentRemainingSeconds < 300) {
                     timerDiv.classList.add('timer-pulse');
                 } else {
                     timerDiv.classList.remove('timer-pulse');
                 }
                 
-                remaining--;
+                currentRemainingSeconds--;
             }, 1000);
+
+            // Fault Tolerance Auto-Save to Backend
+            saveInterval = setInterval(async () => {
+                if (submitted || !navigator.onLine) return;
+                try {
+                    await api.fetch(`/sessions/${sessionId}/save`, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            savedState: JSON.stringify({ answers, reviewMarks: [...reviewMarks] }),
+                            remainingTime: currentRemainingSeconds
+                        })
+                    }, 0);
+                } catch(e) {}
+            }, 10000);
         }
 
         async function saveAnswer(qId, option) {
@@ -312,6 +326,7 @@
             submitted = true;
             lockUI();
             clearInterval(timerInterval);
+            if (saveInterval) clearInterval(saveInterval);
             
             // Final Sync
             if (navigator.onLine) await syncOfflineData();

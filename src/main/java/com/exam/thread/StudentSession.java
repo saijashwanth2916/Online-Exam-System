@@ -21,13 +21,14 @@ public class StudentSession implements Runnable {
     private final SessionDAO sessionDAO;
     private final ResultService resultService;
     private final SessionRegistry sessionRegistry;
+    private final Integer resumedRemainingTime;
 
     private final Object lock = new Object();
     private volatile boolean submitted = false;
     private TimerThread timerThread;
 
     public StudentSession(int studentId, int examId, int sessionId, Exam exam, 
-                          SessionDAO sessionDAO, ResultService resultService, SessionRegistry sessionRegistry) {
+                          SessionDAO sessionDAO, ResultService resultService, SessionRegistry sessionRegistry, Integer resumedRemainingTime) {
         this.studentId = studentId;
         this.examId = examId;
         this.sessionId = sessionId;
@@ -35,6 +36,7 @@ public class StudentSession implements Runnable {
         this.sessionDAO = sessionDAO;
         this.resultService = resultService;
         this.sessionRegistry = sessionRegistry;
+        this.resumedRemainingTime = resumedRemainingTime;
     }
 
     public int getStudentId() { return studentId; }
@@ -45,7 +47,7 @@ public class StudentSession implements Runnable {
     public void run() {
         System.out.printf("  [Session] Starting session for Student %d (Session %d)%n", studentId, sessionId);
         try {
-            int durationSec = exam.getDurationMins() * 60;
+            int durationSec = (resumedRemainingTime != null) ? resumedRemainingTime : (exam.getDurationMins() * 60);
             timerThread = new TimerThread(durationSec, this);
             Thread t = new Thread(timerThread, "Timer-" + sessionId);
             t.setDaemon(true);
